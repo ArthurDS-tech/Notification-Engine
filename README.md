@@ -1,116 +1,77 @@
-# 🚀 Notification Engine - Sistema Distribuído de Notificações Multi-Canal
+# Notification Engine
 
-Sistema empresarial completo de notificações construído com **C# .NET 8**, **MongoDB**, **RabbitMQ** e **Docker**. Arquitetura baseada em microserviços com workers especializados, processamento assíncrono e alta disponibilidade.
+A scalable, enterprise-grade notification system built with .NET 8, designed for modern applications requiring reliable message delivery across multiple communication channels.
 
-## 🎯 Características Principais
+## Overview
 
-### 📡 **Multi-Canal Integrado**
-- **📧 Email** - Integração com SendGrid (HTML + texto)
-- **📱 SMS** - Integração com Twilio (suporte internacional)
-- **🔔 Push** - Integração com Firebase Cloud Messaging
-- **🔗 Webhook** - Callbacks HTTP customizáveis
+This notification engine provides a robust, microservices-based architecture for handling multi-channel notifications at scale. Built with clean architecture principles, it offers asynchronous processing, automatic retry mechanisms, and comprehensive monitoring capabilities.
 
-### ⚡ **Processamento Assíncrono Avançado**
-- **Filas RabbitMQ** com MassTransit para alta performance
-- **Workers especializados** por canal (escalabilidade independente)
-- **Retry automático** com backoff exponencial
-- **Dead Letter Queue** para tratamento de falhas
-- **Priorização** de mensagens (High, Medium, Low)
+## Key Features
 
-### 🎨 **Sistema de Templates Dinâmicos**
-- **Liquid.NET** para templates flexíveis
-- **Suporte HTML/Texto** para emails
-- **Validação automática** de variáveis obrigatórias
-- **CRUD completo** via API REST
+### Multi-Channel Support
+- **Email** - SendGrid integration with HTML and plain text support
+- **SMS** - Twilio integration with international support
+- **Push Notifications** - Firebase Cloud Messaging integration
+- **Webhooks** - Customizable HTTP callbacks
 
-### ⏰ **Agendamento Inteligente**
-- **Quartz.NET** para jobs distribuídos
-- **Notificações agendadas** com precisão de minuto
-- **Reprocessamento automático** de falhas
-- **Monitoramento** de jobs em tempo real
+### Asynchronous Processing
+- RabbitMQ message queuing with MassTransit
+- Specialized workers per channel for independent scaling
+- Automatic retry with exponential backoff
+- Dead letter queue handling for failed messages
+- Message prioritization (High, Medium, Low)
 
-### 📊 **Observabilidade Completa**
-- **Logs estruturados** com Serilog
-- **Métricas detalhadas** por canal e status
-- **Health checks** para todos os serviços
-- **Dashboard API** com estatísticas em tempo real
+### Dynamic Template System
+- Liquid.NET templating engine for flexible content
+- HTML and text support for emails
+- Automatic validation of required variables
+- Complete CRUD operations via REST API
 
-## 🏗️ Arquitetura do Sistema
+### Intelligent Scheduling
+- Quartz.NET for distributed job scheduling
+- Precise minute-level scheduling accuracy
+- Automatic reprocessing of failed notifications
+- Real-time job monitoring
 
-```mermaid
-graph TB
-    subgraph "API Layer"
-        API[Dashboard API<br/>:5000]
-    end
-    
-    subgraph "Message Broker"
-        RMQ[RabbitMQ<br/>:5672]
-        RMQUI[Management UI<br/>:15672]
-    end
-    
-    subgraph "Workers Layer"
-        EW[Email Worker<br/>SendGrid]
-        SW[SMS Worker<br/>Twilio]
-        PW[Push Worker<br/>Firebase]
-        WW[Webhook Worker<br/>HTTP]
-    end
-    
-    subgraph "Storage Layer"
-        MONGO[(MongoDB<br/>:27017)]
-    end
-    
-    subgraph "Scheduler"
-        QUARTZ[Quartz.NET<br/>Jobs]
-    end
-    
-    subgraph "External Services"
-        SG[SendGrid API]
-        TW[Twilio API]
-        FB[Firebase FCM]
-        EXT[External APIs]
-    end
-    
-    API --> RMQ
-    API --> MONGO
-    
-    RMQ --> EW
-    RMQ --> SW
-    RMQ --> PW
-    RMQ --> WW
-    
-    EW --> MONGO
-    SW --> MONGO
-    PW --> MONGO
-    WW --> MONGO
-    
-    EW --> SG
-    SW --> TW
-    PW --> FB
-    WW --> EXT
-    
-    QUARTZ --> RMQ
-    QUARTZ --> MONGO
-    
-    style API fill:#e1f5fe
-    style RMQ fill:#f3e5f5
-    style MONGO fill:#e8f5e8
-    style QUARTZ fill:#fff3e0
+### Comprehensive Observability
+- Structured logging with Serilog
+- Detailed metrics by channel and status
+- Health checks for all services
+- Real-time statistics dashboard
+
+## Architecture
+
+The system follows a clean architecture pattern with clear separation of concerns:
+
+```
+API Gateway → RabbitMQ → Specialized Workers → External Providers
+                ↓
+            MongoDB (Templates & Logs)
+                ↓
+            Quartz Scheduler
 ```
 
-## 🚀 Início Rápido
+## Quick Start
 
-### 1. **Configuração Inicial**
+### Prerequisites
+- Docker and Docker Compose
+- .NET 8 SDK (for local development)
+
+### Installation
+
+1. **Clone the repository**
 ```bash
-# Clone o repositório
 git clone https://github.com/ArthurDS-tech/Notification-Engine.git
 cd Notification-Engine
-
-# Configure as variáveis de ambiente
-cp .env.example .env
-# Edite .env com suas credenciais de API
 ```
 
-### 2. **Inicialização com Docker**
+2. **Configure environment variables**
+```bash
+cp .env.example .env
+# Edit .env with your provider credentials
+```
+
+3. **Start the services**
 ```bash
 # Windows
 start.bat
@@ -118,289 +79,234 @@ start.bat
 # Linux/Mac
 chmod +x start.sh && ./start.sh
 
-# Ou manualmente
+# Or manually
 docker-compose up -d
 ```
 
-### 3. **Teste da API**
+4. **Verify installation**
 ```bash
-# Enviar notificação de boas-vindas
+# Check service health
+curl http://localhost:5000/health
+
+# Send test notification
 curl -X POST http://localhost:5000/api/notifications \
   -H "Content-Type: application/json" \
   -d '{
-    "templateId": "welcome-email",
-    "recipient": "usuario@exemplo.com",
+    "recipient": "user@example.com",
     "channel": "Email",
-    "priority": "High",
-    "variables": {
-      "userName": "João Silva",
-      "companyName": "Minha Empresa"
-    }
+    "templateId": "welcome-email",
+    "variables": {"userName": "John Doe"},
+    "priority": "High"
   }'
-
-# Verificar estatísticas
-curl http://localhost:5000/api/notifications/stats
 ```
 
-## 📁 Estrutura do Projeto
+## Project Structure
 
 ```
-📦 Notification-Engine/
-├── 🏗️ src/
-│   ├── 📋 NotificationEngine.Domain/           # Entidades, Enums, Interfaces
-│   │   ├── Entities/                           # NotificationMessage, Template
-│   │   ├── Enums/                             # Channel, Status, Priority
-│   │   └── Interfaces/                        # Contratos de repositórios
-│   │
-│   ├── 🎯 NotificationEngine.Application/      # Casos de Uso (CQRS)
-│   │   ├── Commands/                          # SendNotificationCommand
-│   │   ├── Handlers/                          # MediatR Handlers
-│   │   ├── Services/                          # NotificationService
-│   │   └── Validators/                        # FluentValidation
-│   │
-│   ├── 🔧 NotificationEngine.Infrastructure/   # Implementações Concretas
-│   │   ├── Providers/                         # Email, SMS, Push, Webhook
-│   │   ├── Repositories/                      # MongoDB Repositories
-│   │   └── Services/                          # LiquidTemplateEngine
-│   │
-│   ├── 👷 NotificationEngine.Workers/          # Background Services
-│   │   ├── Consumers/                         # MassTransit Consumers
-│   │   ├── Jobs/                              # Quartz.NET Jobs
-│   │   ├── Messages/                          # Message Contracts
-│   │   └── Services/                          # Worker Services
-│   │
-│   └── 🖥️ NotificationEngine.DashboardApi/     # REST API
-│       ├── Controllers/                       # API Controllers
-│       └── Program.cs                         # Startup Configuration
-│
-├── 🐳 Docker/
-│   ├── docker-compose.yml                    # Orquestração completa
-│   ├── Dockerfile (Workers)                  # Container dos Workers
-│   └── Dockerfile (API)                      # Container da API
-│
-├── 📜 Scripts/
-│   ├── start.sh                              # Inicialização Linux/Mac
-│   └── start.bat                             # Inicialização Windows
-│
-└── 📚 Docs/
-    ├── README.md                             # Este arquivo
-    ├── .env.example                          # Configuração de exemplo
-    └── IMPLEMENTATION_SUMMARY.md             # Resumo técnico
+src/
+├── NotificationEngine.Domain/          # Core entities and interfaces
+├── NotificationEngine.Application/     # Business logic and CQRS handlers
+├── NotificationEngine.Infrastructure/  # External service implementations
+├── NotificationEngine.Workers/         # Background processing services
+├── NotificationEngine.DashboardApi/    # REST API for management
+└── NotificationEngine.Tests/           # Unit and integration tests
 ```
 
-## ⚙️ Configuração Detalhada
+## Configuration
 
-### 🔐 **Variáveis de Ambiente (.env)**
+### Environment Variables
+
+The system requires the following environment variables (see `.env.example`):
+
 ```bash
-# Banco de Dados
+# Database
 MONGODB_CONNECTION_STRING=mongodb://admin:password123@mongodb:27017/notifications?authSource=admin
 
-# Message Broker
+# Message Queue
 RABBITMQ_CONNECTION_STRING=amqp://guest:guest@rabbitmq:5672/
 
-# Provedores de Notificação
-SENDGRID_API_KEY=SG.sua-chave-sendgrid-aqui
-TWILIO_ACCOUNT_SID=ACxxxxxxxxxxxxxxxxxxxxx
-TWILIO_AUTH_TOKEN=sua-auth-token-twilio
-FIREBASE_PROJECT_ID=seu-projeto-firebase
+# Email Provider (SendGrid)
+SENDGRID_API_KEY=your-sendgrid-api-key
 
-# Configuração de Workers
-WORKER_TYPE=All  # All, Email, SMS, Push, Webhook ou "Email,SMS"
+# SMS Provider (Twilio)
+TWILIO_ACCOUNT_SID=your-twilio-account-sid
+TWILIO_AUTH_TOKEN=your-twilio-auth-token
+
+# Push Notifications (Firebase)
+FIREBASE_PROJECT_ID=your-firebase-project-id
+
+# Worker Configuration
+WORKER_TYPE=All  # Options: All, Email, SMS, Push, Webhook, or combinations like "Email,SMS"
 ```
 
-### 🎨 **Templates de Exemplo**
+### Template Configuration
+
+Templates are stored in MongoDB and managed via the REST API. Example template structure:
+
 ```json
 {
   "id": "welcome-email",
-  "name": "Email de Boas-vindas",
+  "name": "Welcome Email Template",
   "channel": "Email",
-  "subject": "Bem-vindo à {{ companyName }}, {{ userName }}! 🎉",
-  "body": "Olá {{ userName }},\n\nSeja muito bem-vindo à {{ companyName }}!",
-  "htmlBody": "<h1>Bem-vindo, {{ userName }}! 🎉</h1><p>Seja muito bem-vindo à <strong>{{ companyName }}</strong>!</p>",
+  "subject": "Welcome to {{ companyName }}, {{ userName }}!",
+  "body": "Hello {{ userName }}, welcome to {{ companyName }}!",
+  "htmlBody": "<h1>Welcome, {{ userName }}!</h1><p>Welcome to <strong>{{ companyName }}</strong>!</p>",
   "requiredVariables": ["userName", "companyName"]
 }
 ```
 
-## 📊 Monitoramento e Observabilidade
+## API Reference
 
-### 🎛️ **Dashboards Disponíveis**
-- **📈 API Dashboard**: http://localhost:5000/swagger
-- **📊 Estatísticas**: http://localhost:5000/api/notifications/stats
-- **🐰 RabbitMQ Management**: http://localhost:15672 (guest/guest)
-- **🔍 Health Checks**: http://localhost:5000/health
+### Notifications Endpoints
 
-### 📈 **Métricas Coletadas**
-- **Throughput** por canal (msgs/min)
-- **Taxa de sucesso/falha** por provider
-- **Latência média** de processamento
-- **Filas** e backlog em tempo real
-- **Status dos workers** e jobs
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/api/notifications` | Send new notification |
+| `GET` | `/api/notifications/{id}` | Get notification by ID |
+| `GET` | `/api/notifications/pending` | List pending notifications |
+| `GET` | `/api/notifications/stats` | Get delivery statistics |
 
-### � *R*Logs Estruturados**
-```json
-{
-  "timestamp": "2024-01-15T10:30:00.000Z",
-  "level": "Information",
-  "message": "Notificação {NotificationId} enviada com sucesso via {Channel}",
-  "properties": {
-    "NotificationId": "123e4567-e89b-12d3-a456-426614174000",
-    "Channel": "Email",
-    "Recipient": "user@example.com",
-    "ProcessingTime": "00:00:01.234"
-  }
-}
-```
+### Templates Endpoints
 
-## 🔄 Fluxo de Processamento
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/api/templates` | List all templates |
+| `GET` | `/api/templates/{id}` | Get template by ID |
+| `POST` | `/api/templates` | Create new template |
+| `PUT` | `/api/templates/{id}` | Update existing template |
+| `DELETE` | `/api/templates/{id}` | Delete template |
 
-### 1. **Recepção da Notificação**
-```mermaid
-sequenceDiagram
-    participant Client
-    participant API
-    participant RabbitMQ
-    participant MongoDB
-    
-    Client->>API: POST /api/notifications
-    API->>MongoDB: Salva notificação (Pending)
-    API->>RabbitMQ: Publica na fila do canal
-    API->>Client: 202 Accepted
-```
+## Monitoring and Observability
 
-### 2. **Processamento pelo Worker**
-```mermaid
-sequenceDiagram
-    participant RabbitMQ
-    participant Worker
-    participant MongoDB
-    participant Provider
-    
-    RabbitMQ->>Worker: Consome mensagem
-    Worker->>MongoDB: Busca notificação + template
-    Worker->>Worker: Renderiza template
-    Worker->>Provider: Envia notificação
-    Provider->>Worker: Confirma envio
-    Worker->>MongoDB: Atualiza status (Delivered)
-```
+### Available Dashboards
+- **API Documentation**: http://localhost:5000/swagger
+- **Health Checks**: http://localhost:5000/health
+- **Statistics**: http://localhost:5000/api/notifications/stats
+- **RabbitMQ Management**: http://localhost:15672 (guest/guest)
 
-## 🧪 Testes e Desenvolvimento
+### Metrics Collected
+- Throughput per channel (messages/minute)
+- Success/failure rates per provider
+- Average processing latency
+- Queue depths and backlogs
+- Worker and job status
 
-### **Executar Localmente**
+## Development
+
+### Running Locally
+
+1. **Start infrastructure services**
 ```bash
-# Infraestrutura
 docker-compose up -d mongodb rabbitmq
+```
 
-# Workers (desenvolvimento)
-cd src/NotificationEngine.Workers
-dotnet run
-
-# API (desenvolvimento)
+2. **Run the API**
+```bash
 cd src/NotificationEngine.DashboardApi
 dotnet run --urls="http://localhost:5000"
 ```
 
-### **Testes Automatizados**
+3. **Run workers**
 ```bash
-# Testes unitários
+cd src/NotificationEngine.Workers
+dotnet run
+```
+
+### Testing
+
+```bash
+# Run all tests
 dotnet test
 
-# Testes com cobertura
+# Run with coverage
 dotnet test --collect:"XPlat Code Coverage"
 
-# Testes de integração
+# Run integration tests
 dotnet test --filter Category=Integration
 ```
 
-## 🚀 Escalabilidade e Performance
+## Scaling and Performance
 
-### **Workers Especializados**
+### Worker Scaling
+
+The system supports horizontal scaling of individual workers:
+
 ```yaml
-# Escalar workers independentemente
+# Scale workers independently based on load
 services:
   email-worker:
     deploy:
-      replicas: 3  # 3 instâncias para alto volume de emails
+      replicas: 3  # Scale for high email volume
   
   sms-worker:
     deploy:
-      replicas: 1  # 1 instância (rate limits do Twilio)
+      replicas: 1  # Limited by provider rate limits
 ```
 
-### **Configuração de Filas**
-| Canal | Retry Policy | Timeout | DLQ |
-|-------|-------------|---------|-----|
-| Email | 3x exponencial | 30s | ✅ |
-| SMS | 2x exponencial | 60s | ✅ |
-| Push | 3x exponencial | 30s | ✅ |
-| Webhook | 5x exponencial | 120s | ✅ |
+### Queue Configuration
 
-## 🛠️ Troubleshooting
+| Channel | Retry Policy | Timeout | Dead Letter Queue |
+|---------|-------------|---------|-------------------|
+| Email | 3x exponential | 30s | Yes |
+| SMS | 2x exponential | 60s | Yes |
+| Push | 3x exponential | 30s | Yes |
+| Webhook | 5x exponential | 120s | Yes |
 
-### **Problemas Comuns**
+## Troubleshooting
 
-**❌ Worker não processa mensagens**
+### Common Issues
+
+**Workers not processing messages**
 ```bash
-# Verificar logs do worker
+# Check worker logs
 docker-compose logs -f email-worker
 
-# Verificar filas no RabbitMQ
+# Check RabbitMQ queues
 curl -u guest:guest http://localhost:15672/api/queues
 ```
 
-**❌ Conexão com MongoDB**
+**MongoDB connection issues**
 ```bash
-# Testar conexão
+# Test MongoDB connection
 docker exec -it notification-mongo mongosh -u admin -p password123
 ```
 
-**❌ Templates não renderizam**
+**Template rendering problems**
 ```bash
-# Verificar templates no banco
+# Check templates in database
 docker exec -it notification-mongo mongosh -u admin -p password123
 use notifications
 db.templates.find().pretty()
 ```
 
-## 📚 API Reference
+## Contributing
 
-### **Notificações**
-| Método | Endpoint | Descrição |
-|--------|----------|-----------|
-| `POST` | `/api/notifications` | Enviar nova notificação |
-| `GET` | `/api/notifications/{id}` | Buscar notificação por ID |
-| `GET` | `/api/notifications/pending` | Listar notificações pendentes |
-| `GET` | `/api/notifications/stats` | Estatísticas detalhadas |
+We welcome contributions to improve the Notification Engine. Please follow these steps:
 
-### **Templates**
-| Método | Endpoint | Descrição |
-|--------|----------|-----------|
-| `GET` | `/api/templates` | Listar todos os templates |
-| `GET` | `/api/templates/{id}` | Buscar template específico |
-| `POST` | `/api/templates` | Criar novo template |
-| `PUT` | `/api/templates/{id}` | Atualizar template |
-| `DELETE` | `/api/templates/{id}` | Remover template |
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/new-feature`)
+3. Commit your changes (`git commit -am 'Add new feature'`)
+4. Push to the branch (`git push origin feature/new-feature`)
+5. Create a Pull Request
 
-## 🤝 Contribuindo
+### Development Guidelines
 
-1. **Fork** o projeto
-2. **Crie** uma branch para sua feature (`git checkout -b feature/nova-funcionalidade`)
-3. **Commit** suas mudanças (`git commit -am 'Adiciona nova funcionalidade'`)
-4. **Push** para a branch (`git push origin feature/nova-funcionalidade`)
-5. **Abra** um Pull Request
+- Follow clean architecture principles
+- Write comprehensive tests for new features
+- Update documentation for API changes
+- Ensure all tests pass before submitting PR
 
-## 📄 Licença
+## License
 
-Este projeto está licenciado sob a **MIT License** - veja o arquivo [LICENSE](LICENSE) para detalhes.
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## Support
+
+For questions, issues, or contributions, please:
+- Open an issue on GitHub
+- Check the documentation in the `/docs` folder
+- Review the implementation summary in `IMPLEMENTATION_SUMMARY.md`
 
 ---
 
-<div align="center">
-
-**🚀 Desenvolvido por [Arthur DS](https://github.com/ArthurDS-tech)**
-
-*Sistema de notificações empresarial que realmente funciona em produção*
-
-[![GitHub](https://img.shields.io/badge/GitHub-ArthurDS--tech-blue?style=flat-square&logo=github)](https://github.com/ArthurDS-tech)
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-Arthur%20DS-blue?style=flat-square&logo=linkedin)](https://linkedin.com/in/arthur-ds)
-
-</div>
+**Developed by Arthur DS** - A production-ready notification system for modern applications.
