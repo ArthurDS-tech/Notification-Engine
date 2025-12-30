@@ -1,0 +1,127 @@
+version: '3.8'
+
+services:
+  # MongoDB para storage de templates e logs
+  mongodb:
+    image: mongo:7
+    container_name: notification-mongo
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password123
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - notification-network
+
+  # RabbitMQ para filas assíncronas
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: notification-rabbitmq
+    ports:
+      - "5672:5672"    # AMQP
+      - "15672:15672"  # Management UI
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - notification-network
+
+  # Dashboard API
+  dashboard-api:
+    build:
+      context: .
+      dockerfile: src/NotificationEngine.DashboardApi/Dockerfile
+    container_name: notification-dashboard
+    ports:
+      - "5000:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__MongoDB=mongodb://admin:password123@mongodb:27017/notifications?authSource=admin
+      - ConnectionStrings__RabbitMQ=amqp://guest:guest@rabbitmq:5672/
+    depends_on:
+      - mongodb
+      - rabbitmq
+    networks:
+      - notification-network
+
+  # Email Worker
+  email-worker:
+    build:
+      context: .
+      dockerfile: src/NotificationEngine.Workers/Dockerfile
+    container_name: notification-email-worker
+    environment:
+      - WORKER_TYPE=Email
+      - ConnectionStrings__MongoDB=mongodb://admin:password123@mongodb:27017/notifications?authSource=admin
+      - ConnectionStrings__RabbitMQ=amqp://guest:guest@rabbitmq:5672/
+      - Providers__SendGrid__ApiKey=${SENDGRID_API_KEY:-your-sendgrid-key}
+    depends_on:
+      - mongodb
+      - rabbitmq
+    networks:
+      - notification-network
+    deploy:
+      replicas: 2  # Scale pra processar mais emails
+
+  # SMS Worker
+  sms-worker:
+    build:
+      context: .
+      dockerfile: src/NotificationEngine.Workers/Dockerfile
+    container_name: notification-sms-worker
+    environment:
+      - WORKER_TYPE=SMS
+      - ConnectionStrings__MongoDB=mongodb://admin:password123@mongodb:27017/notifications?authSource=admin
+      - ConnectionStrings__RabbitMQ=amqp://guest:guest@rabbitmq:5672/
+      - Providers__Twilio__AccountSid=${TWILIO_ACCOUNT_SID:-your-twilio-sid}
+      - Providers__Twilio__AuthToken=${TWILIO_AUTH_TOKEN:-your-twilio-token}
+    depends_on:
+      - mongodb
+      - rabbitmq
+    networks:
+      - notification-network
+
+  # Push Worker
+  push-worker:
+    build:
+      context: .
+      dockerfile: src/NotificationEngine.Workers/Dockerfile
+    container_name: notification-push-worker
+    environment:
+      - WORKER_TYPE=Push
+      - ConnectionStrings__MongoDB=mongodb://admin:password123@mongodb:27017/notifications?authSource=admin
+      - ConnectionStrings__RabbitMQ=amqp://guest:guest@rabbitmq:5672/
+      - Providers__Firebase__ProjectId=${FIREBASE_PROJECT_ID:-your-firebase-project}
+    depends_on:
+      - mongodb
+      - rabbitmq
+    networks:
+      - notification-network
+
+  # Webhook Worker
+  webhook-worker:
+    build:
+      context: .
+      dockerfile: src/NotificationEngine.Workers/Dockerfile
+    container_name: notification-webhook-worker
+    environment:
+      - WORKER_TYPE=Webhook
+      - ConnectionStrings__MongoDB=mongodb://admin:password123@mongodb:27017/notifications?authSource=admin
+      - ConnectionStrings__RabbitMQ=amqp://guest:guest@rabbitmq:5672/
+    depends_on:
+      - mongodb
+      - rabbitmq
+    networks:
+      - notification-network
+
+volumes:
+  mongo_data:
+  rabbitmq_data:
+
+networks:
+  notification-network:
+    driver: bridge
